@@ -9,6 +9,7 @@
 
       services.stew = {
         enable = true;
+        herdr.enable = true;
         # the bento side: the stew channel, the in-box stew client and hc,
         # the skills dir, STEW_HUB — pinned to the stew input's rev by default
         bento.enable = true;
@@ -50,6 +51,9 @@
       xdg.configFile."stew/config.yaml".text = ''
         artifacts: git@gitlab.com:SchenzelGeorg/agent-notes.git
         transcripts: git@gitlab.com:SchenzelGeorg/agent-transcripts.git
+        # the skills repo: every top-level folder with a SKILL.md is copied
+        # whole into the boxes' skills, next to stew's own two
+        skills: git@github.com:GeorgSchenzel/skills.git
       '';
     };
 
