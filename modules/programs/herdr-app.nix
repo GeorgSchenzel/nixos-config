@@ -75,6 +75,21 @@
     {
       home.packages = [ herdr-app ];
 
+      # the + menu's second claude account. Only usable inside boxes, where
+      # bento's env_files provide CLAUDE_ACCOUNT_SECOND_TOKEN (ai-tools
+      # aspect); on the host the variable is empty and claude just fails auth.
+      xdg.configFile."herdr-app/programs.json".text = builtins.toJSON {
+        programs.claude-second = {
+          name = "Claude (second)";
+          icon = "icons/claude.svg";
+          run = [
+            "sh"
+            "-c"
+            ''CLAUDE_CODE_OAUTH_TOKEN="$CLAUDE_ACCOUNT_SECOND_TOKEN" exec claude''
+          ];
+        };
+      };
+
       xdg.desktopEntries.herdr-app = {
         name = "Herdr";
         comment = "Terminals and coding agents that keep running";

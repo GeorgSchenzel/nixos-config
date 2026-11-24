@@ -1,7 +1,14 @@
 { den, inputs, ... }:
 
 {
-  flake-file.inputs.bento.url = "git+ssh://git@github.com/GeorgSchenzel/bento";
+  flake-file.inputs.bento = {
+    url = "git+ssh://git@github.com/GeorgSchenzel/bento";
+    # bento builds against this flake's nixpkgs, and so do the boxes' agent
+    # tools (the module's defaults pin its nixpkgs input's rev): the host's
+    # channel release, whose packages are in cache.nixos.org, so boxes never
+    # compile an agent. (A tip of nixpkgs-unstable can lack a cached build.)
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
 
   den.aspects.ai-tools = {
     provides.to-users.homeManager = { config, pkgs, lib, ... }:
@@ -9,8 +16,9 @@
       # bento via its home-manager module: puts bento on PATH and lets
       # stew's services.stew pick the package up for its units (extraPackages).
       # The wok channel points boxes at the GPU job daemon (wok aspect);
-      # git hosts get the token files from the vault; claude reads its
-      # token from the default sops path, opencode the shared auth.json.
+      # git hosts get the token files from the vault; claude accounts point
+      # at their token files (every box gets every token, the default one
+      # active), opencode providers at their API key files.
       imports = [ inputs.bento.homeManagerModules.bento ];
 
       programs.bento = {
@@ -22,13 +30,30 @@
           "github.com" = config.sops.secrets."git/github-com".path;
           "gitlab.com" = config.sops.secrets."git/gitlab-com".path;
         };
+        # claude: every box gets every account's token as
+        # CLAUDE_ACCOUNT_<NAME>_TOKEN, the default account's as the active
+        # login. `model`: with a token alone claude doesn't know the
+        # account's plan and starts on its plain default.
         agents.claude = {
           enable = true;
-          tokenFile = config.sops.secrets."bento/claude-token".path;
-          tool = "github:NixOS/nixpkgs/${inputs.nixpkgs.rev}#claude-code";
+          accounts = {
+            main = config.sops.secrets."bento/claude-token".path;
+            second = config.sops.secrets."bento/claude-token-2".path;
+          };
+          defaultAccount = "main";
+          model = "opus";
         };
-        agents.opencode.enable = true; # authFile defaults to ~/.local/share/opencode/auth.json
-        agents.opencode.tool = "github:NixOS/nixpkgs/${inputs.nixpkgs.rev}#opencode";
+        # opencode: each provider's key lands in the box environment and the
+        # generated box opencode.json points at it. `settings` carry the
+        # host's (model); boxes' permissions are forced to allow anyway.
+        agents.opencode = {
+          enable = true;
+          apiKeyFiles = {
+            zai-coding-plan = config.sops.secrets.zai-api-key.path;
+            aqueduct = config.sops.secrets.aqueduct-api-key.path;
+          };
+          settings = config.programs.opencode.settings;
+        };
       };
 
       home.packages = [
@@ -39,20 +64,6 @@
           exec "${lib.getExe pkgs.claude-code}" "$@"
         '')
       ] ++ [
-        # the second account's claude token, via bento core's -e passthrough:
-        # bento claude/opencode let CLAUDE_CODE_OAUTH_TOKEN beat tokenFile.
-        # bento2 exec <box> -- claude doesn't pass it on its own — use
-        # `bento2 exec <box> -e CLAUDE_CODE_OAUTH_TOKEN -- claude`. A missing
-        # token exits 125 instead of falling back to the first account.
-        (pkgs.writeShellScriptBin "bento2" ''
-          f="${config.sops.secrets."bento/claude-token-2".path}"
-          if [ ! -r "$f" ]; then
-            echo "bento2: token missing at $f (sops not activated?)" >&2
-            exit 125
-          fi
-          export CLAUDE_CODE_OAUTH_TOKEN="$(<"$f")"
-          exec "${lib.getExe config.programs.bento.package}" "$@"
-        '')
         # $HOME expands at runtime: nix only splices the literal into the script.
         (pkgs.writeShellScriptBin "bento-dev" ''
           exec "$HOME/.cargo/bin/bento" "$@"
@@ -95,7 +106,7 @@
       sops.secrets = {
         zai-api-key = { };
         aqueduct-api-key = { };
-        # default sops path: programs.bento's agents.claude.tokenFile reads it
+        # claude accounts' token files (agents.claude.accounts)
         "bento/claude-token" = { };
         "bento/claude-token-2" = { };
       };
