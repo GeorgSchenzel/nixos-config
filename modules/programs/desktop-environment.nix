@@ -63,6 +63,9 @@ in
         # apps (Unity Hub/Editor) whose default ICD search paths don't include
         # /run/opengl-driver/share.
         VK_DRIVER_FILES = "/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json";
+        # wlroots' Vulkan renderer instead of GLES2; needs explicit sync,
+        # which the NVIDIA driver has supported since 555.
+        WLR_RENDERER = "vulkan";
       };
 
       programs.sway = {
