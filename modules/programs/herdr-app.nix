@@ -99,5 +99,14 @@
         categories = [ "Development" ];
       };
     };
+
+    persist-home = {
+      directories = [
+        # settings, keys, layouts, own mods and their state; Herdr's shipped
+        # mods/layouts are rewritten on every start anyway, and the declarative
+        # links (programs.json, stew's panel) re-land here on every activation
+        ".config/herdr-app"
+      ];
+    };
   };
 }
