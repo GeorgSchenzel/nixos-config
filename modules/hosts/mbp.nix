@@ -1,5 +1,18 @@
 { den, ... }:
 {
+  # this machine's stew hub (see modules/hosts/desktop/desktop.nix): its node name,
+  # the bento site's box and the host site's dir
+  den.hosts.aarch64-darwin.mbp.stew = {
+    settings = {
+      node = "mbp";
+      default_site = "bento";
+      sites = {
+        bento = { driver = "bento"; box = "stews"; };
+        host = { driver = "host"; root = "~/projects/stews"; };
+      };
+    };
+  };
+
   # host aspect
   den.aspects.mbp = {
 
@@ -11,6 +24,7 @@
       den.aspects.cli-tools-desktop
       den.aspects.ai-tools
       den.aspects.vibecoding
+      den.aspects.stew
       den.aspects.ois
       den.aspects.ois-remote
       den.aspects.desktop-apps
@@ -51,6 +65,17 @@
       { pkgs, ... }:
       {
         targets.darwin.copyApps.enable = true;
+
+        # the stews box's fixed address, as on the desktop (for clean URLs later);
+        # no url_port: the Mac has no port-80 redirect yet
+        programs.bento.settings.boxes.stews.ip = "127.77.0.10";
+
+        # reads ~/.git-credentials (sops, cli-tools-desktop) for stew's https remotes,
+        # after osxkeychain (git's own gitconfig)
+        programs.git = {
+          enable = true;
+          settings.credential.helper = "store";
+        };
       };
   };
 }

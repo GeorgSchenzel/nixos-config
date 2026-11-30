@@ -443,11 +443,11 @@
         "nixpkgs": "nixpkgs_6"
       },
       "locked": {
-        "lastModified": 1796054443,
-        "narHash": "sha256-pShWJ5+pWEMpoLHLWHW84aZoJ79rZFIAF5ge+ttyjhs=",
+        "lastModified": 1796060791,
+        "narHash": "sha256-1QNzGiQO2Rpta0sz3MY50XNBIQVopETGDXDJC52yuTQ=",
         "ref": "refs/heads/master",
-        "rev": "01a236edb36178886dc976837b4d791ca37f947f",
-        "revCount": 91,
+        "rev": "b6546111824c62aae42e026a9394e7aa893e4921",
+        "revCount": 92,
         "type": "git",
         "url": "ssh://git@github.com/GeorgSchenzel/stew"
       },
