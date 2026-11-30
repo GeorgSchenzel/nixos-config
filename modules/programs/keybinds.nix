@@ -1,4 +1,4 @@
-{ den, lib, ... }:
+{ den, inputs, lib, ... }:
 
 let
   # Karabiner runs shell_command with a bare system PATH. Prefer a local dev
@@ -9,6 +9,13 @@ let
   mise = cmd: ''exec 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&-; PATH="$HOME/.cargo/bin:/etc/profiles/per-user/$USER/bin:/run/current-system/sw/bin:$PATH" mise ${cmd}'';
 in
 {
+  # nixpkgs pinned (rev in the URL, so `nix flake update` leaves it) for the
+  # Karabiner 14.x override below: its store path depends on nixpkgs' build
+  # tools, and every new path makes macOS re-ask for input monitoring and
+  # re-notify "Background Items Added". Drop together with the override.
+  flake-file.inputs.nixpkgs-karabiner.url =
+    "github:NixOS/nixpkgs/d9479961b0aad699cf4ab2f6b5b4d8751dabeaea";
+
   # Per-host keyboard customization. Currently: caps = ctrl+alt+cmd (hold
   # only; a tap does nothing) — same chord as the silakka54's WM thumb key
   # (swap-invariant under macOS's ctrl↔cmd modifier swap).
@@ -31,14 +38,18 @@ in
 
     darwin =
       { pkgs, ... }:
+      let
+        karabinerPkgs = inputs.nixpkgs-karabiner.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+      in
       {
         # 14.x: nix-darwin's module doesn't support the 15.x app architecture
         # (nix-darwin#1041, fix pending in #1679). Revisit when that lands.
+        # Built from the pinned nixpkgs-karabiner (see the input above).
         services.karabiner-elements = {
           enable = true;
-          package = pkgs.karabiner-elements.overrideAttrs (old: {
+          package = karabinerPkgs.karabiner-elements.overrideAttrs (old: {
             version = "14.13.0";
-            src = pkgs.fetchurl {
+            src = karabinerPkgs.fetchurl {
               url = "https://github.com/pqrs-org/Karabiner-Elements/releases/download/v14.13.0/Karabiner-Elements-14.13.0.dmg";
               hash = "sha256-gmJwoht/Tfm5qMecmq1N6PSAIfWOqsvuHU8VDJY8bLw=";
             };

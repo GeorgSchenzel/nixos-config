@@ -35,6 +35,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixpkgs.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst";
+    nixpkgs-karabiner.url = "github:NixOS/nixpkgs/d9479961b0aad699cf4ab2f6b5b4d8751dabeaea";
     ois.url = "git+ssh://git@github.com/GeorgSchenzel/ois";
     sops-nix = {
       url = "github:Mic92/sops-nix";

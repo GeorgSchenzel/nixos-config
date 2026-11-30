@@ -10,6 +10,7 @@
         # directory yazi was in when it exits
         enableZshIntegration = true;
         enableBashIntegration = true;
+        shellWrapperName = "y";
 
         # Image previews: ghostty speaks the kitty graphics protocol, so
         # previews work there out of the box. Alacritty has no image protocol,
