@@ -18,11 +18,26 @@
       den.aspects.aerospace
       den.aspects.keybinds
       den.aspects.neovim
-      den.aspects.microsandbox
       den.aspects.zellij
       den.aspects.yazi
       den.aspects.brew
     ];
+
+    darwin = {
+      # bento's box addresses (instance.loopback, 127.77.0.0/24): macOS
+      # answers only on loopback addresses configured on lo0
+      launchd.daemons.bento-loopback = {
+        script = ''
+          for i in $(seq 1 254); do
+            /sbin/ifconfig lo0 alias 127.77.0.$i up
+          done
+        '';
+        serviceConfig = {
+          RunAtLoad = true;
+          KeepAlive = false;
+        };
+      };
+    };
 
     # host NixOS configuration
     nixos =

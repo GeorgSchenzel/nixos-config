@@ -8,11 +8,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796038158,
-        "narHash": "sha256-cRcaYCCYVNnr7v9IYUAPBevIGEzCtbnS3xaY6Ey1vXQ=",
+        "lastModified": 1796053745,
+        "narHash": "sha256-Se8AAsnOUlZWmTl3T0Bv69rMD6Hqur1jAOqWbZ3q19s=",
         "ref": "refs/heads/master",
-        "rev": "46930dafc7d222be7a19ab26352c64998dd5c4cf",
-        "revCount": 97,
+        "rev": "6a48d1492269219c20a467f6c495ee75c81ef9a8",
+        "revCount": 99,
         "type": "git",
         "url": "ssh://git@github.com/GeorgSchenzel/bento"
       },
@@ -426,11 +426,11 @@
         "nixpkgs": "nixpkgs_6"
       },
       "locked": {
-        "lastModified": 1796035595,
-        "narHash": "sha256-kiAqftSn4LFEM7qS0ffqksd7T390O8k1IDxBj1uvsg0=",
+        "lastModified": 1796054443,
+        "narHash": "sha256-pShWJ5+pWEMpoLHLWHW84aZoJ79rZFIAF5ge+ttyjhs=",
         "ref": "refs/heads/master",
-        "rev": "706b4d5f30290b8f39ee131d710fe0e31b84846c",
-        "revCount": 90,
+        "rev": "01a236edb36178886dc976837b4d791ca37f947f",
+        "revCount": 91,
         "type": "git",
         "url": "ssh://git@github.com/GeorgSchenzel/stew"
       },

@@ -40,8 +40,6 @@
       harnessSkillsDirs =
         map (dir: "${dir}/skills") claudeConfigDirs
         ++ [ ".config/opencode/skills" ".gemini/antigravity-cli/skills" ];
-      # bento's boxes need KVM; the module is packaged for Linux only
-      isLinux = pkgs.stdenv.hostPlatform.isLinux;
     in
     {
       # bento via its home-manager module: puts bento on PATH (the stew
@@ -50,11 +48,11 @@
       # imported; git hosts get the token files from the vault; claude
       # accounts point at their token files (every box gets every token,
       # the default one active), opencode providers at their API key
-      # files. Linux only (its boxes need KVM): on darwin nothing of
-      # bento applies, the module just sits unused.
+      # files. Runs on Linux (KVM) and Apple Silicon alike; the module has
+      # no systemd parts.
       imports = [ inputs.bento.homeManagerModules.bento ];
 
-      programs.bento = lib.mkIf isLinux {
+      programs.bento = {
         enable = true;
         # box tools follow the flake inputs, so `nix flake update` updates
         # them; the agents (claude, opencode) too: their tool refs default
