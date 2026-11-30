@@ -87,8 +87,10 @@
 
       # runtime tools (claude-code, nautilus "open with") recreate
       # mimeapps.list as a plain file; force lets activation reclaim it
-      xdg.configFile."mimeapps.list".force =
-        pkgs.stdenv.hostPlatform.isLinux;
+      # (Linux only: on darwin the entry would have no text/source)
+      xdg.configFile."mimeapps.list" = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+        force = true;
+      };
 
       programs.alacritty.enable = true;
       programs.ghostty = {
