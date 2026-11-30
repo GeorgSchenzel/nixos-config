@@ -3,7 +3,10 @@
 let
   # Karabiner runs shell_command with a bare system PATH. Prefer a local dev
   # build in ~/.cargo/bin, fall back to the nix-installed mise.
-  mise = cmd: ''PATH="$HOME/.cargo/bin:/etc/profiles/per-user/$USER/bin:/run/current-system/sw/bin:$PATH" mise ${cmd}'';
+  # console_user_server leaks its pid-file lock fd into shell_command children;
+  # a long-lived mise daemon would then hold the lock and keep the restarted
+  # server (after a rebuild) exiting with "another process is running".
+  mise = cmd: ''exec 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&-; PATH="$HOME/.cargo/bin:/etc/profiles/per-user/$USER/bin:/run/current-system/sw/bin:$PATH" mise ${cmd}'';
 in
 {
   # Per-host keyboard customization. Currently: caps = ctrl+alt+cmd (hold
