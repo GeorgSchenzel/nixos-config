@@ -25,6 +25,7 @@
       den.aspects.ai-tools
       den.aspects.vibecoding
       den.aspects.stew
+      den.aspects.herdr-app
       den.aspects.ois
       den.aspects.ois-remote
       den.aspects.desktop-apps
@@ -51,6 +52,27 @@
           KeepAlive = false;
         };
       };
+      # *.stew → the stews box (writes /etc/resolver/stew: only .stew names come here)
+      services.dnsmasq = {
+        enable = true;
+        addresses.stew = "127.77.0.10";
+      };
+      # port 80 of the stews box's address → its proxy's 7080 (macOS lets no user bind
+      # port 80 there); in an anchor of Apple's pf.conf, which stays as it is
+      launchd.daemons.bento-port80 = {
+        script = ''
+          if ! /sbin/pfctl -s nat 2>/dev/null | /usr/bin/grep -q 'rdr-anchor "com.apple/\*"'; then
+            /sbin/pfctl -f /etc/pf.conf
+          fi
+          echo 'rdr pass on lo0 inet proto tcp from any to 127.77.0.10 port 80 -> 127.77.0.10 port 7080' \
+            | /sbin/pfctl -a com.apple/bento -f -
+          /sbin/pfctl -E
+        '';
+        serviceConfig = {
+          RunAtLoad = true;
+          KeepAlive = false;
+        };
+      };
     };
 
     # host NixOS configuration
@@ -66,9 +88,9 @@
       {
         targets.darwin.copyApps.enable = true;
 
-        # the stews box's fixed address, as on the desktop (for clean URLs later);
-        # no url_port: the Mac has no port-80 redirect yet
+        # the stews box's fixed address, as on the desktop: *.stew and its port 80 point here
         programs.bento.settings.boxes.stews.ip = "127.77.0.10";
+        programs.bento.settings.url_port = 80;
 
         # reads ~/.git-credentials (sops, cli-tools-desktop) for stew's https remotes,
         # after osxkeychain (git's own gitconfig)

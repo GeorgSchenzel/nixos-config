@@ -4,56 +4,78 @@
   den.aspects.herdr-app = {
     provides.to-users.homeManager = { config, pkgs, lib, ... }:
     let
-      # the official release tarball (manifest: releases.herdr.dev/app/latest.json),
-      # the same pattern stew uses for herdr-core. The binary links libxcb and
-      # libxkbcommon directly; GPUI dlopens the graphics/font/audio stack at
-      # runtime, so those join LD_LIBRARY_PATH instead of RPATH.
-      version = "0.1.15";
+      # the official release tarballs (manifest: releases.herdr.dev/app/latest.json), the
+      # same pattern stew uses for herdr-core. Linux: the binary links fontconfig, libxcb and
+      # libxkbcommon directly; GPUI dlopens the graphics/font/audio stack at runtime, so
+      # those join LD_LIBRARY_PATH instead of RPATH. macOS: a notarized Herdr.app, copied untouched
+      # (patching it would break its signature).
+      version = "0.1.18";
       assets = {
         x86_64-linux = {
+          os = "linux";
           cpu = "x86_64";
-          hash = "sha256-+Z4eBL6CwOELL2nudAPKNDhvSA2SUR31hlr0cD52Vd0=";
+          hash = "sha256-ihHt153UCzSfcobPUZELYuIRNtr48DAFqf0sTcWDD4M=";
         };
         aarch64-linux = {
+          os = "linux";
           cpu = "aarch64";
-          hash = "sha256-Dl/ZWgVkUuwx4y/mqlpHqLHUICCujzoQzaLgoQAdQSQ=";
+          hash = "sha256-O/UVBcsefWHmPM3CZV6IGfS0Urq+rZki/ku2/mnpE1A=";
+        };
+        aarch64-darwin = {
+          os = "macos";
+          cpu = "aarch64";
+          hash = "sha256-/WRrSm2yw+m0cAvn0QFTRAy3mclgsILUq2Cl/WP5Nyo=";
         };
       };
       asset =
         assets.${pkgs.stdenv.hostPlatform.system}
         or (throw "herdr-app: no release build for ${pkgs.stdenv.hostPlatform.system}");
+      isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
 
-      herdr-app = pkgs.stdenv.mkDerivation {
+      herdr-app = pkgs.stdenv.mkDerivation ({
         pname = "herdr-app";
         inherit version;
         src = pkgs.fetchurl {
-          url = "https://releases.herdr.dev/app/${version}/herdr-app-linux-${asset.cpu}.tar.gz";
+          url = "https://releases.herdr.dev/app/${version}/herdr-app-${asset.os}-${asset.cpu}.tar.gz";
           inherit (asset) hash;
         };
         sourceRoot = ".";
 
-        nativeBuildInputs = with pkgs; [
+        nativeBuildInputs = lib.optionals (!isDarwin) (with pkgs; [
           autoPatchelfHook
           makeWrapper
-        ];
-        buildInputs = with pkgs; [
+        ]);
+        buildInputs = lib.optionals (!isDarwin) (with pkgs; [
+          fontconfig
           libgcc
           libxcb
           libxkbcommon
-        ];
+        ]);
 
         dontConfigure = true;
         dontBuild = true;
 
-        installPhase = ''
-          runHook preInstall
-          install -Dm 0755 herdr-app/herdr-app $out/bin/herdr-app
-          install -Dm 0644 herdr-app/herdr-app.svg $out/share/icons/hicolor/scalable/apps/herdr-app.svg
-          install -Dm 0644 herdr-app/LICENSE herdr-app/THIRD-PARTY-NOTICES -t $out/share/doc/herdr-app/
-          runHook postInstall
-        '';
+        installPhase =
+          if isDarwin then
+            ''
+              runHook preInstall
+              mkdir -p $out/Applications $out/bin
+              cp -R Herdr.app $out/Applications/
+              # the app's binary is its CLI too
+              printf '#!/bin/sh\nexec "%s" "$@"\n' "$out/Applications/Herdr.app/Contents/MacOS/Herdr" > $out/bin/herdr-app
+              chmod +x $out/bin/herdr-app
+              runHook postInstall
+            ''
+          else
+            ''
+              runHook preInstall
+              install -Dm 0755 herdr-app/herdr-app $out/bin/herdr-app
+              install -Dm 0644 herdr-app/herdr-app.svg $out/share/icons/hicolor/scalable/apps/herdr-app.svg
+              install -Dm 0644 herdr-app/LICENSE herdr-app/THIRD-PARTY-NOTICES -t $out/share/doc/herdr-app/
+              runHook postInstall
+            '';
 
-        postFixup = ''
+        postFixup = lib.optionalString (!isDarwin) ''
           wrapProgram $out/bin/herdr-app --prefix LD_LIBRARY_PATH : ${
             lib.makeLibraryPath (with pkgs; [
               vulkan-loader
@@ -70,7 +92,10 @@
           mainProgram = "herdr-app";
           platforms = builtins.attrNames assets;
         };
-      };
+      }
+      // lib.optionalAttrs isDarwin {
+        dontFixup = true;
+      });
     in
     {
       home.packages = [ herdr-app ];
@@ -90,7 +115,9 @@
         };
       };
 
-      xdg.desktopEntries.herdr-app = {
+      # Linux only (home-manager asserts it); on the Mac, targets.darwin.copyApps puts
+      # Herdr.app into ~/Applications/Home Manager Apps
+      xdg.desktopEntries.herdr-app = lib.mkIf (!isDarwin) {
         name = "Herdr";
         comment = "Terminals and coding agents that keep running";
         exec = "herdr-app";
