@@ -11,6 +11,14 @@ in
     darwin = {
       networking.localHostName = "mbp"; # reachable as mbp.local
 
+      # the tunnel and ois are gone while the system sleeps, so never sleep on power; the
+      # display may still turn off. Battery keeps sleeping to save it.
+      # power.sleep.computer (systemsetup) would not touch the battery profile reliably.
+      system.activationScripts.postActivation.text = ''
+        /usr/bin/pmset -c sleep 0
+        /usr/bin/pmset -b sleep 20
+      '';
+
       services.openssh = {
         enable = true;
         extraConfig = ''
