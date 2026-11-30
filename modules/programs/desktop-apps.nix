@@ -15,8 +15,6 @@
         thunderbird
         vscode
         obsidian
-        jetbrains.pycharm
-        jetbrains.idea
         qbittorrent
         signal-desktop
       ] ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
