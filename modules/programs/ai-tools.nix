@@ -75,6 +75,7 @@
         settings.git = {
           "github.com" = config.sops.secrets."git/github-com".path;
           "gitlab.com" = config.sops.secrets."git/gitlab-com".path;
+          "gitlab.tuwien.ac.at" = config.sops.secrets."git/gitlab-tuwien".path;
         };
         # every enabled agent preset gets a copy of the shared skills dir in
         # its own guest skills dir at each boot; bento writes its generated

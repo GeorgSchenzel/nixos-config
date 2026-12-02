@@ -74,12 +74,13 @@
 
       # git host auth, independent of any agent tooling: one api-scoped
       # fine-grained token per host in the vault (git/gitlab-com,
-      # git/github-com), rendered into the credential store (git over
-      # https, also what stew's normalized remotes use) and the CLI
+      # git/github-com, git/gitlab-tuwien), rendered into the credential
+      # store (git over https, also what stew's normalized remotes use) and the CLI
       # configs (MRs, comments). glab refuses anything but 0600.
       sops.secrets = {
         "git/gitlab-com" = { };
         "git/github-com" = { };
+        "git/gitlab-tuwien" = { };
       };
 
       sops.templates = {
@@ -89,6 +90,7 @@
           content = ''
             https://SchenzelGeorg:${config.sops.placeholder."git/gitlab-com"}@gitlab.com
             https://GeorgSchenzel:${config.sops.placeholder."git/github-com"}@github.com
+            https://oauth2:${config.sops.placeholder."git/gitlab-tuwien"}@gitlab.tuwien.ac.at
           '';
         };
         "glab-config" = {
@@ -98,6 +100,11 @@
             hosts:
               gitlab.com:
                 token: ${config.sops.placeholder."git/gitlab-com"}
+              gitlab.tuwien.ac.at:
+                token: ${config.sops.placeholder."git/gitlab-tuwien"}
+                api_host: gitlab.tuwien.ac.at
+                api_protocol: https
+                git_protocol: https
           '';
         };
         "gh-hosts" = {
