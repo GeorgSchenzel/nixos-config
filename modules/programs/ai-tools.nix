@@ -13,17 +13,25 @@
   den.aspects.ai-tools = {
     provides.to-users.homeManager = { config, pkgs, lib, ... }:
     let
-      # host-side extra claude logins: wrapper name -> its config dir.
-      # `claude2` runs with ~/.claude-3: the old ~/.claude-2 login is gone,
-      # its dir only stays persisted for the history in it
-      extraClaudeAccounts = { claude2 = ".claude-3"; };
-      extraClaudeDirs = lib.attrValues extraClaudeAccounts;
-      # every host claude command -> its config dir: the extra logins plus
-      # names matching the boxes' claude-<account> (agents.claude.accounts)
-      claudeWrappers = extraClaudeAccounts // {
-        claude-personal = ".claude";
-        claude-work = ".claude-3";
+      # the claude accounts, each one's host login dir and its box token
+      # together: the host's `claude-<name>` runs with `dir`, a box's
+      # `claude-<name>` with `secret`, which must be a `setup-token` made
+      # from that same login (`claude-<name> setup-token` on the host).
+      # The old ~/.claude-2 login is gone; its dir only stays persisted for
+      # the history in it.
+      claudeAccounts = {
+        personal = { dir = ".claude"; secret = "bento/claude-token-personal"; };
+        work = { dir = ".claude-3"; secret = "bento/claude-token-work"; };
       };
+      # older host command names, kept as aliases: name -> account
+      claudeAliases = { claude2 = "work"; };
+      # every host claude command -> its config dir
+      claudeWrappers =
+        lib.mapAttrs' (name: a: lib.nameValuePair "claude-${name}" a.dir) claudeAccounts
+        // lib.mapAttrs (_: account: claudeAccounts.${account}.dir) claudeAliases;
+      # the login dirs other than ~/.claude, which share its history
+      extraClaudeDirs = lib.remove ".claude"
+        (lib.unique (map (a: a.dir) (lib.attrValues claudeAccounts)));
       # Claude Code sweeps session transcripts (projects/, todos/ ...) older
       # than cleanupPeriodDays (default 30) shortly after startup, eating
       # history; there is no "never" value, so keep them ten years instead
@@ -78,10 +86,7 @@
         # account's plan and starts on its plain default.
         agents.claude = {
           enable = true;
-          accounts = {
-            personal = config.sops.secrets."bento/claude-token".path;
-            work = config.sops.secrets."bento/claude-token-2".path;
-          };
+          accounts = lib.mapAttrs (_: a: config.sops.secrets.${a.secret}.path) claudeAccounts;
           defaultAccount = "personal";
           model = "opus";
           # `claude --model fable` runs on the work account
@@ -104,16 +109,29 @@
           };
           settings = config.programs.opencode.settings;
         };
+        # the boxes' global instructions: stew's and bento's parts come from
+        # their modules; my own text goes after them
+        instructions = lib.mkAfter "";
+      };
+
+      # installs claude-code (the account wrappers below exec its
+      # finalPackage) and writes ~/.claude/CLAUDE.md from `context` (stew
+      # adds its part; mine goes after it). The other accounts' config dirs
+      # link their CLAUDE.md to it (home.file below). configDir is pinned so
+      # the stateVersion default (~/.config/claude) never applies.
+      programs.claude-code = {
+        enable = true;
+        configDir = "${config.home.homeDirectory}/.claude";
+        context = lib.mkAfter "";
       };
 
       home.packages = [
         pkgs.lima
-        pkgs.claude-code
         # Google's Antigravity agent TUI (`agy`); state lives in ~/.gemini
         pkgs.antigravity-cli
       ] ++ lib.mapAttrsToList (name: dir: pkgs.writeShellScriptBin name ''
         export CLAUDE_CONFIG_DIR="$HOME/${dir}"
-        exec "${lib.getExe pkgs.claude-code}" "$@"
+        exec "${lib.getExe config.programs.claude-code.finalPackage}" "$@"
       '') claudeWrappers ++ [
         # $HOME expands at runtime: nix only splices the literal into the script.
         (pkgs.writeShellScriptBin "bento-dev" ''
@@ -128,9 +146,10 @@
 
       # Share prompt history and session transcripts between all accounts.
       # Auth (.claude.json), settings and live session state stay per-account.
-      # paste-cache holds pasted text referenced from history.jsonl.
+      # paste-cache holds pasted text referenced from history.jsonl; CLAUDE.md
+      # is the one programs.claude-code writes into ~/.claude.
       home.file = lib.mergeAttrsList (map (dir: lib.genAttrs
-        (map (name: "${dir}/${name}") [ "history.jsonl" "projects" "file-history" "paste-cache" "plans" ])
+        (map (name: "${dir}/${name}") [ "history.jsonl" "projects" "file-history" "paste-cache" "plans" "CLAUDE.md" ])
         (path: {
           source = config.lib.file.mkOutOfStoreSymlink
             "${config.home.homeDirectory}/.claude/${lib.removePrefix "${dir}/" path}";
@@ -142,8 +161,9 @@
         });
 
       # The host accounts' settings.json: claude rewrites the file itself
-      # (/config changes), so merge the retention key in with jq at every
-      # activation rather than manage it with home.file -- claude's rewrite
+      # (/config changes), so merge the retention key and auto-memory off
+      # (autoMemoryEnabled = false) in with jq at every activation rather
+      # than manage it with home.file -- claude's rewrite
       # would clobber a symlink (the same reason .claude.json stays out of
       # home.file above). Everything an account set itself (theme, model,
       # marketplaces) is left alone, and so is a broken settings.json, for
@@ -156,7 +176,7 @@
             printf '{}' > "$f"
           elif ! ${jq} -e . "$f" > /dev/null 2>&1; then
             echo "claudeRetention: $f is not valid JSON, leaving it alone" >&2
-          elif ${jq} '.cleanupPeriodDays = ${toString claudeRetentionDays}' "$f" > "$f.tmp"; then
+          elif ${jq} '.cleanupPeriodDays = ${toString claudeRetentionDays} | .autoMemoryEnabled = false' "$f" > "$f.tmp"; then
             mv "$f.tmp" "$f"
           else
             rm -f "$f.tmp"
@@ -164,8 +184,11 @@
           fi
         '') claudeConfigDirs);
 
+      # also writes ~/.config/opencode/AGENTS.md from `context` (stew's part,
+      # then mine)
       programs.opencode = {
         enable = true;
+        context = lib.mkAfter "";
         settings = {
           model = "zai-coding-plan/glm-5.3";
           permission = {
@@ -185,10 +208,10 @@
       sops.secrets = {
         zai-api-key = { };
         aqueduct-api-key = { };
-        # claude accounts' token files (agents.claude.accounts)
-        "bento/claude-token" = { };
-        "bento/claude-token-2" = { };
-      };
+      }
+      # claude accounts' token files (agents.claude.accounts)
+      // lib.listToAttrs (map (a: lib.nameValuePair a.secret { })
+        (lib.attrValues claudeAccounts));
 
       sops.templates."opencode-auth.json" = {
         path = "${config.home.homeDirectory}/.local/share/opencode/auth.json";
