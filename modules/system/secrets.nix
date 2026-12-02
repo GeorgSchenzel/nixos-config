@@ -26,12 +26,14 @@
 
     provides.to-users.homeManager = { config, pkgs, ... }: {
       imports = [ inputs.sops-nix.homeManagerModules.sops ];
-      home.packages = [ pkgs.sops ];
+      home.packages = [ pkgs.sops pkgs.ssh-to-age ];
       # .sops.yaml lists ssh-to-age converted recipients; sops would treat
       # ~/.ssh/id_ed25519 as an ssh identity (no match), and on darwin it looks
       # for keys.txt under ~/Library. Derive the age key from the ssh key instead.
+      # Resolve ssh-to-age via PATH, not a store path: session vars are only
+      # sourced once per login, so a baked store path goes stale after GC.
       home.sessionVariables.SOPS_AGE_KEY_CMD =
-        "${pkgs.ssh-to-age}/bin/ssh-to-age -private-key -i ${config.home.homeDirectory}/.ssh/id_ed25519";
+        "ssh-to-age -private-key -i ${config.home.homeDirectory}/.ssh/id_ed25519";
       sops = {
         defaultSopsFile = ../../secrets/example.yaml;
         age.sshKeyPaths = [ "${config.home.homeDirectory}/.ssh/id_ed25519" ];
