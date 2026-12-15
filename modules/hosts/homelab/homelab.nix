@@ -1,16 +1,21 @@
-{ den, lib, ... }: {
+{ den, lib, ... }:
+let
+  homelabSecretsFile = ../../../secrets/homelab.yaml;
+  hasHomelabSecrets = builtins.pathExists homelabSecretsFile;
+in
+{
   den.hosts.x86_64-linux.homelab = {
     mainDiskDevice = "/dev/TODO";
     hasNas = true;
-    # TODO: fill in before Phase 3/5
-    domain = "home.example.com";
-    lanIp = "192.168.1.10";
-    lanCidr = "192.168.1.0/24";
-    vpnCidr = "10.0.0.0/24";
-    iotCidr = "192.168.20.0/24";
+    domain = "home.schenzel.at";
+    # TODO: verify exact VLAN IDs (10.10.<vlan>.<device>) on OpenWrt before deploying
+    lanIp = "10.10.10.10";
+    lanCidr = "10.10.10.0/24";
+    iotCidr = "10.10.20.0/24";
+    vpnCidr = "10.10.30.0/24";
   };
 
-  den.aspects.homelab = {
+  den.aspects.homelab = { host, ... }: {
     includes = [
       den.aspects.bootloader
       den.aspects.disko
@@ -25,14 +30,27 @@
       den.aspects.cli-tools
       den.aspects.neovim
       den.aspects.zellij
+      den.aspects.reverse-proxy
+      den.aspects.dns
+      den.aspects.nas
+      den.aspects.backups
     ];
 
     nixos = { pkgs, ... }: {
       time.timeZone = "Europe/Vienna";
 
+      sops.defaultSopsFile = lib.mkIf hasHomelabSecrets homelabSecretsFile;
+      sops.validateSopsFiles = lib.mkIf (!hasHomelabSecrets) false;
+
       networking.useDHCP = lib.mkDefault true;
       networking.nftables.enable = true;
       networking.firewall.enable = true;
+
+      # Restrict SSH to trusted LAN + WireGuard VPN (override ssh.nix openFirewall).
+      services.openssh.openFirewall = lib.mkForce false;
+      networking.firewall.extraInputRules = ''
+        ip saddr { ${host.lanCidr}, ${host.vpnCidr} } tcp dport 22 accept
+      '';
 
       # Do not inherit the dev placeholder password on the server;
       # access is SSH key-only, and passwordless sudo enables remote nixos-rebuild --sudo.
