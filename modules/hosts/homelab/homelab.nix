@@ -6,6 +6,7 @@ in
 {
   den.hosts.x86_64-linux.homelab = {
     mainDiskDevice = "/dev/TODO";
+    zigbeeSerialPort = "/dev/serial/by-id/TODO-zigbee-dongle";
     hasNas = true;
     domain = "home.schenzel.at";
     # TODO: verify exact VLAN IDs (10.10.<vlan>.<device>) on OpenWrt before deploying
@@ -34,6 +35,12 @@ in
       den.aspects.dns
       den.aspects.nas
       den.aspects.backups
+      den.aspects.mqtt
+      den.aspects.zigbee2mqtt
+      den.aspects.home-assistant
+      den.aspects.activitywatch
+      # TODO: uncomment on a host with SSH access to github.com/GeorgSchenzel/ois (or when migrating ois from mbp)
+      # den.aspects.ois
     ];
 
     nixos = { pkgs, ... }: {

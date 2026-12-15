@@ -1,11 +1,11 @@
-{ den, inputs, ... }:
+{ den, inputs, lib, ... }:
 
 {
   flake-file.inputs.ois.url = "git+ssh://git@github.com/GeorgSchenzel/ois";
 
   # ois server on http://localhost:4321; a launchd agent of the user on darwin
   # (data in ~/Library/Application Support/ois), a systemd service on nixos.
-  den.aspects.ois = {
+  den.aspects.ois = { host, ... }: {
     darwin = {
       imports = [ inputs.ois.darwinModules.default ];
       services.ois.enable = true;
@@ -14,10 +14,22 @@
     nixos = {
       imports = [ inputs.ois.nixosModules.default ];
       services.ois.enable = true;
+    } // lib.optionalAttrs (host ? domain) {
+      services.caddy.virtualHosts."ois.${host.domain}".extraConfig = ''
+        tls /var/lib/acme/${host.domain}/fullchain.pem /var/lib/acme/${host.domain}/key.pem
+        reverse_proxy 127.0.0.1:4321
+      '';
+
+      # Only Caddy and root may connect to ois on loopback.
+      networking.nftables.tables.loopback-isolation.content = lib.mkAfter ''
+        chain output {
+          oifname "lo" tcp dport 4321 meta skuid != { "caddy", "root" } reject
+        }
+      '';
     };
 
     # data and snapshots of the nixos service
-    persist-system.directories = [ "/var/lib/ois" ];
+    persist-server.directories = [ "/var/lib/ois" ];
 
     provides.to-users.homeManager = { config, lib, pkgs, ... }:
       let
