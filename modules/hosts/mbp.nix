@@ -29,6 +29,7 @@
       den.aspects.ois
       den.aspects.ois-remote
       den.aspects.desktop-apps
+      den.aspects.activitywatch
       den.aspects.podman
       den.aspects.aerospace
       den.aspects.keybinds

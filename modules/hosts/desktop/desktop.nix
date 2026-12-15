@@ -41,6 +41,7 @@
       den.aspects.herdr-app
       den.aspects.ois-remote
       den.aspects.desktop-apps
+      den.aspects.activitywatch
       den.aspects.game-dev
       den.aspects.desktop-environment
       den.aspects.waybar
