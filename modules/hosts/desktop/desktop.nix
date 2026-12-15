@@ -1,7 +1,6 @@
 { den, ... }: {
   den.hosts.x86_64-linux.desktop.windowsBootDrive = "HD1f65535a2";
   den.hosts.x86_64-linux.desktop.mainDiskDevice = "/dev/nvme0n1";
-  den.hosts.x86_64-linux.desktop.btrfsPartition = "/dev/nvme0n1p2";
 
   # this machine's stew hub: the node name (its site's full name is
   # `desktop/<site>`), where stews are placed by default, and its sites:

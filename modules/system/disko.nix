@@ -27,7 +27,7 @@
                     size = "100%";
                     content = {
                         type = "btrfs";
-                        extraArgs = [ "-L" "nixos" ];
+                        extraArgs = [ "-f" "-L" "nixos" ];
                         subvolumes = {
                         "@" = { mountpoint = "/"; mountOptions = [ "compress=zstd:1" ]; };
                         "@home" = { mountpoint = "/home"; mountOptions = [ "compress=zstd:1" ]; };

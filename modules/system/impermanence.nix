@@ -16,7 +16,7 @@
             ];
         };
         
-        nixos = { config, pkgs, persist-system, persist-home, ... }: {
+        nixos = { config, pkgs, utils, persist-system, persist-home, ... }: {
             imports = [ inputs.impermanence.nixosModules.impermanence ];
 
             # minimum system level persists
@@ -49,10 +49,10 @@
 
             # rollback service
 
-            boot.initrd.systemd = 
+            boot.initrd.systemd =
             let
-                # Convert /dev/vda2 to dev-vda2.device format
-                deviceUnit = "${lib.replaceStrings ["/dev/"] ["dev-"] host.btrfsPartition}.device";
+                btrfsDevice = "/dev/disk/by-label/nixos";
+                deviceUnit = "${utils.escapeSystemdPath btrfsDevice}.device";
             in
             {
                 services.rollback = {
@@ -65,7 +65,7 @@
                     serviceConfig.Type = "oneshot";
                     script = ''
                     mkdir /btrfs_tmp
-                    mount -t btrfs ${host.btrfsPartition} /btrfs_tmp
+                    mount -t btrfs ${btrfsDevice} /btrfs_tmp
 
                     # Delete nested subvolumes first (root)
                     btrfs subvolume list -o /btrfs_tmp/@ | cut -f9 -d' ' | while read subvolume; do

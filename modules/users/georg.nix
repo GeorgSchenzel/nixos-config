@@ -33,6 +33,10 @@
     provides.to-hosts.nixos = { pkgs, ... }: {
       users.users.georg.password = "password";
       users.users.georg.extraGroups = [ "kvm" ];
+      users.users.georg.openssh.authorizedKeys.keys = [
+        # desktop (github.com/GeorgSchenzel.keys)
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGcgM2cfJ5hFckonbrPxAJdvMGKnfLJl6e1+PXAmseGA"
+      ];
     };
   };
 }

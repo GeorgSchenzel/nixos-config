@@ -7,11 +7,15 @@
   };
 
   den.aspects.secrets = {
-    nixos = {
+    nixos = { config, ... }: {
       imports = [ inputs.sops-nix.nixosModules.sops ];
       sops = {
         defaultSopsFile = ../../secrets/example.yaml;
-        age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+        age.sshKeyPaths = [
+          (if config.environment.persistence ? "/persist/system"
+           then "/persist/system/etc/ssh/ssh_host_ed25519_key"
+           else "/etc/ssh/ssh_host_ed25519_key")
+        ];
       };
     };
 

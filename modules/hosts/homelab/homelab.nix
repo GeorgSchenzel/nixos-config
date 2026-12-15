@@ -1,6 +1,5 @@
-{ den, ... }: {
+{ den, lib, ... }: {
   den.hosts.x86_64-linux.homelab.mainDiskDevice = "/dev/TODO";
-  den.hosts.x86_64-linux.homelab.btrfsPartition = "/dev/TODO";
 
   den.aspects.homelab = {
     includes = [
@@ -21,6 +20,16 @@
     ];
 
     nixos = { pkgs, ... }: {
+      time.timeZone = "Europe/Vienna";
+
+      networking.useDHCP = lib.mkDefault true;
+      networking.firewall.enable = true;
+
+      # Do not inherit the dev placeholder password on the server;
+      # access is SSH key-only, and passwordless sudo enables remote nixos-rebuild --sudo.
+      users.users.georg.password = lib.mkForce null;
+      security.sudo.wheelNeedsPassword = false;
+
       # xterm-ghostty & co: ssh clients carry their $TERM over, so the
       # server needs matching terminfo entries for sane line editing
       environment.enableAllTerminfo = true;
