@@ -39,6 +39,8 @@
       den.aspects.wok
       den.aspects.herdr-app
       den.aspects.ois-remote
+      # TODO: uncomment once homelab is live and samba/georg_password is in secrets/example.yaml
+      # den.aspects.nas-client
       den.aspects.desktop-apps
       den.aspects.game-dev
       den.aspects.desktop-environment

@@ -28,6 +28,8 @@
       den.aspects.herdr-app
       den.aspects.ois
       den.aspects.ois-remote
+      # TODO: uncomment once homelab is live
+      # den.aspects.nas-client
       den.aspects.desktop-apps
       den.aspects.podman
       den.aspects.aerospace
