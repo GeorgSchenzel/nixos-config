@@ -6,7 +6,7 @@
   # `desktop/<site>`), where stews are placed by default, and its sites:
   # the `bento` site's box (the one site bento wires) and the `host`
   # site's dir. The shared repos are in the stew aspect
-  # (modules/programs/stew.nix); stew.bento defaults to true there.
+  # (modules/cli/stew.nix); stew.bento defaults to true there.
   den.hosts.x86_64-linux.desktop.stew = {
     settings = {
       node = "desktop";

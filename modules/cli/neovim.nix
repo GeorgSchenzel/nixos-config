@@ -24,7 +24,7 @@
         wrappedNvim = inputs.nix-wrapper-modules.wrappers.neovim.wrap {
           inherit pkgs;
           settings.config_directory = ./nvim;
-          # settings.config_directory = "/home/georg/nixos-config/modules/programs/nvim"; # dev: live edits, no rebuild
+          # settings.config_directory = "/home/georg/nixos-config/modules/cli/nvim"; # dev: live edits, no rebuild
           settings.aliases = [ "vi" "vim" ];
           specs = with pkgs.vimPlugins; {
             tokyonight       = tokyonight-nvim;
