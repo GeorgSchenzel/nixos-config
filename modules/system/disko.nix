@@ -1,4 +1,4 @@
-{ den, inputs, ... }: {
+{ den, lib, inputs, ... }: {
 
     flake-file.inputs.disko.url = "github:nix-community/disko";
 
@@ -39,6 +39,8 @@
                         "@log" = { mountpoint = "/var/log"; mountOptions = [ "compress=zstd:1" ]; };
                         "@tmp" = { mountpoint = "/tmp"; mountOptions = [ "compress=zstd:1" ]; };
                         "@swap" = { mountpoint = "/swap"; mountOptions = [ "nodatacow" ]; swap.swapfile.size = "4G"; };
+                        } // lib.optionalAttrs (host.hasNas or false) {
+                        "@nas" = { mountpoint = "/nas"; mountOptions = [ "compress=zstd:1" ]; };
                         };
                     };
                     };

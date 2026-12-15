@@ -1,4 +1,4 @@
-{ den, inputs, ... }:
+{ den, lib, inputs, ... }:
 
 {
   flake-file.inputs.sops-nix = {
@@ -10,7 +10,7 @@
     nixos = { config, ... }: {
       imports = [ inputs.sops-nix.nixosModules.sops ];
       sops = {
-        defaultSopsFile = ../../secrets/example.yaml;
+        defaultSopsFile = lib.mkDefault ../../secrets/example.yaml;
         age.sshKeyPaths = [
           (if config.environment.persistence ? "/persist/system"
            then "/persist/system/etc/ssh/ssh_host_ed25519_key"
@@ -22,7 +22,7 @@
     darwin = {
       imports = [ inputs.sops-nix.darwinModules.sops ];
       sops = {
-        defaultSopsFile = ../../secrets/example.yaml;
+        defaultSopsFile = lib.mkDefault ../../secrets/example.yaml;
         age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
       };
     };
@@ -39,7 +39,7 @@
       home.sessionVariables.SOPS_AGE_KEY_CMD =
         "ssh-to-age -private-key -i ${config.home.homeDirectory}/.ssh/id_ed25519";
       sops = {
-        defaultSopsFile = ../../secrets/example.yaml;
+        defaultSopsFile = lib.mkDefault ../../secrets/example.yaml;
         age.sshKeyPaths = [ "${config.home.homeDirectory}/.ssh/id_ed25519" ];
       };
     };

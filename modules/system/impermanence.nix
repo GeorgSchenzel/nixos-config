@@ -16,7 +16,7 @@
             ];
         };
         
-        nixos = { config, pkgs, utils, persist-system, persist-home, ... }: {
+        nixos = { config, pkgs, utils, persist-system, persist-home, persist-server, ... }: {
             imports = [ inputs.impermanence.nixosModules.impermanence ];
 
             # minimum system level persists
@@ -24,6 +24,13 @@
                 hideMounts = true;
                 directories = lib.concatMap (f: f.directories or []) persist-system;
                 files = lib.concatMap (f: f.files or []) persist-system;
+            };
+
+            # server/service level persists (backed by @persist_server)
+            environment.persistence."/persist/server" = {
+                hideMounts = true;
+                directories = lib.concatMap (f: f.directories or []) persist-server;
+                files = lib.concatMap (f: f.files or []) persist-server;
             };
 
             # home-level persists (host + exposed user quirks)

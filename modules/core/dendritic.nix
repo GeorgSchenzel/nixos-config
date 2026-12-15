@@ -45,4 +45,8 @@
   den.quirks.persist-home = {
     description = "Files and directories to persist in the user home.";
   };
+
+  den.quirks.persist-server = {
+    description = "Files and directories to persist for server services.";
+  };
 }

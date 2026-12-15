@@ -1,5 +1,14 @@
 { den, lib, ... }: {
-  den.hosts.x86_64-linux.homelab.mainDiskDevice = "/dev/TODO";
+  den.hosts.x86_64-linux.homelab = {
+    mainDiskDevice = "/dev/TODO";
+    hasNas = true;
+    # TODO: fill in before Phase 3/5
+    domain = "home.example.com";
+    lanIp = "192.168.1.10";
+    lanCidr = "192.168.1.0/24";
+    vpnCidr = "10.0.0.0/24";
+    iotCidr = "192.168.20.0/24";
+  };
 
   den.aspects.homelab = {
     includes = [
@@ -14,7 +23,6 @@
       den.aspects.firmware
       den.aspects.vm
       den.aspects.cli-tools
-      den.aspects.podman
       den.aspects.neovim
       den.aspects.zellij
     ];
@@ -23,6 +31,7 @@
       time.timeZone = "Europe/Vienna";
 
       networking.useDHCP = lib.mkDefault true;
+      networking.nftables.enable = true;
       networking.firewall.enable = true;
 
       # Do not inherit the dev placeholder password on the server;
