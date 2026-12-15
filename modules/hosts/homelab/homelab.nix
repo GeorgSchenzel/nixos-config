@@ -39,6 +39,7 @@ in
       den.aspects.zigbee2mqtt
       den.aspects.home-assistant
       den.aspects.activitywatch
+      den.aspects.dawarich
       # TODO: uncomment on a host with SSH access to github.com/GeorgSchenzel/ois (or when migrating ois from mbp)
       # den.aspects.ois
     ];
