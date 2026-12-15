@@ -21,6 +21,8 @@
           domain = host.domain;
           extraDomainNames = [ "*.${host.domain}" ];
           dnsProvider = "hetzner";
+          # Query public DNS directly so local AdGuard wildcard rewrites don't interfere with Lego.
+          dnsResolver = "1.1.1.1:53";
           environmentFile = config.sops.secrets."acme/dns_env".path;
           group = "caddy";
           reloadServices = [ "caddy.service" ];
@@ -29,6 +31,9 @@
 
       services.caddy = {
         enable = true;
+        # admin off disables localhost:2019 (required by `caddy reload`), so use restart
+        # instead of reload for both nixos-rebuild switch and ACME cert renewals.
+        enableReload = false;
         # Disable localhost:2019 admin API and port 80 HTTP redirects (VPN-only, 443 only).
         globalConfig = ''
           admin off

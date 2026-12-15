@@ -1,11 +1,12 @@
 { den, lib, ... }:
 {
   den.aspects.home-assistant = { host, ... }: {
+    # home-assistant.service does not set StateDirectory=, so declare explicit ownership.
     persist-server.directories = [
-      "/var/lib/hass"
+      { directory = "/var/lib/hass"; user = "hass"; group = "hass"; mode = "0700"; }
     ];
 
-    nixos = {
+    nixos = { config, ... }: {
       services.home-assistant = {
         enable = true;
         extraComponents = [
@@ -36,15 +37,17 @@
         };
       };
 
-      services.caddy.virtualHosts."ha.${host.domain}".extraConfig = ''
-        tls /var/lib/acme/${host.domain}/fullchain.pem /var/lib/acme/${host.domain}/key.pem
-        reverse_proxy 127.0.0.1:8123
-      '';
+      services.caddy.virtualHosts."ha.${host.domain}" = {
+        useACMEHost = host.domain;
+        extraConfig = ''
+          reverse_proxy 127.0.0.1:8123
+        '';
+      };
 
       # Only Caddy and root may connect to Home Assistant HTTP on loopback.
       networking.nftables.tables.loopback-isolation.content = lib.mkAfter ''
         chain output {
-          oifname "lo" tcp dport 8123 meta skuid != { "caddy", "root" } reject
+          oifname "lo" tcp dport 8123 meta skuid != { ${toString config.users.users.caddy.uid}, 0 } reject
         }
       '';
     };

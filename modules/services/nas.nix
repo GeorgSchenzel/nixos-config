@@ -19,20 +19,24 @@
         "d /nas 0750 georg users -"
       ];
 
-      sops.secrets."samba/georg_password" = { };
+      sops.secrets."samba/georg_password" = {
+        restartUnits = [ "samba-init-password.service" ];
+      };
 
       services.samba = {
         enable = true;
         openFirewall = false;
+        nmbd.enable = false;
+        winbindd.enable = false;
         settings = {
           global = {
             "workgroup" = "WORKGROUP";
             "server string" = "homelab";
             "security" = "user";
             "server min protocol" = "SMB3_00";
-            "smb encrypt" = "desired";
+            "smb encrypt" = "required";
             "hosts allow" = "${host.lanCidr} ${host.vpnCidr}";
-            "hosts deny" = "0.0.0.0/0";
+            "hosts deny" = "ALL";
             "guest account" = "nobody";
             "map to guest" = "never";
             # macOS Finder / SMB compatibility
@@ -60,7 +64,6 @@
         description = "Sync Samba password for georg from sops";
         wantedBy = [ "multi-user.target" ];
         before = [ "samba-smbd.service" ];
-        after = [ "sops-nix.service" ];
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;

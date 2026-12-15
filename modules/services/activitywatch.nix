@@ -15,6 +15,7 @@
       sops.secrets."activitywatch/api_token" = { };
       sops.templates."caddy-aw.env" = {
         owner = "caddy";
+        restartUnits = [ "caddy.service" ];
         content = ''
           AW_API_TOKEN=${config.sops.placeholder."activitywatch/api_token"}
         '';
@@ -37,7 +38,9 @@
           User = "activitywatch";
           Group = "activitywatch";
           StateDirectory = "aw-server";
+          StateDirectoryMode = "0700";
           CacheDirectory = "aw-server";
+          UMask = "0077";
           ExecStart = "${pkgs.aw-server-rust}/bin/aw-server --host 127.0.0.1 --port 5600";
           Restart = "on-failure";
           RestartSec = 5;
@@ -54,20 +57,24 @@
         };
       };
 
-      # Bearer-token protected API endpoint; rewrite Host header for aw-server-rust's host check.
-      services.caddy.virtualHosts."aw.${host.domain}".extraConfig = ''
-        tls /var/lib/acme/${host.domain}/fullchain.pem /var/lib/acme/${host.domain}/key.pem
-        @unauthorized not header Authorization "Bearer {$AW_API_TOKEN}"
-        respond @unauthorized 401
-        reverse_proxy 127.0.0.1:5600 {
-          header_up Host localhost:5600
-        }
-      '';
+      # Bearer-token protected API endpoint; rewrite Host header for aw-server-rust's host check
+      # and strip the Authorization header before forwarding upstream.
+      services.caddy.virtualHosts."aw.${host.domain}" = {
+        useACMEHost = host.domain;
+        extraConfig = ''
+          @unauthorized not header Authorization "Bearer {$AW_API_TOKEN}"
+          respond @unauthorized 401
+          reverse_proxy 127.0.0.1:5600 {
+            header_up Host localhost:5600
+            header_up -Authorization
+          }
+        '';
+      };
 
       # Only Caddy and root may connect to aw-server on loopback.
       networking.nftables.tables.loopback-isolation.content = lib.mkAfter ''
         chain output {
-          oifname "lo" tcp dport 5600 meta skuid != { "caddy", "root" } reject
+          oifname "lo" tcp dport 5600 meta skuid != { ${toString config.users.users.caddy.uid}, 0 } reject
         }
       '';
     };

@@ -16,6 +16,13 @@
           mode = "0400";
         };
 
+        # Logical PostgreSQL dumps (portable across major PG upgrades), run before Restic.
+        services.postgresqlBackup = {
+          enable = config.services.postgresql.enable;
+          location = "/persist/server/var/backup/postgresql";
+          startAt = "03:00";
+        };
+
         # Dedicated Hetzner Storage Box sub-account & Restic repo for homelab only.
         # Atomic read-only Btrfs snapshots of /persist/server and /nas provide
         # consistent backups (including SQLite db + WAL) without stopping services.
@@ -23,8 +30,9 @@
           initialize = true;
           repositoryFile = sops."restic/repository".path;
           passwordFile = sops."restic/password".path;
+          # Single-quote sftp.args value so systemd/bash do not split it on spaces.
           extraOptions = [
-            "sftp.args=-F /dev/null -p 23 -i ${sops."restic/ssh_key".path} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null -o UserKnownHostsFile=${sops."restic/known_hosts".path}"
+            "sftp.args='-F /dev/null -p 23 -i ${sops."restic/ssh_key".path} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null -o UserKnownHostsFile=${sops."restic/known_hosts".path}'"
           ];
           paths = [
             snapServer

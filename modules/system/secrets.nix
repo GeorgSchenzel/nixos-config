@@ -12,7 +12,7 @@
       sops = {
         defaultSopsFile = lib.mkDefault ../../secrets/example.yaml;
         age.sshKeyPaths = [
-          (if config.environment.persistence ? "/persist/system"
+          (if (config.environment.persistence or { }) ? "/persist/system"
            then "/persist/system/etc/ssh/ssh_host_ed25519_key"
            else "/etc/ssh/ssh_host_ed25519_key")
         ];

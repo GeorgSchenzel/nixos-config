@@ -1,8 +1,9 @@
 { den, lib, ... }:
 {
   den.aspects.mqtt = { host, ... }: {
+    # mosquitto.service does not set StateDirectory=, so declare explicit ownership.
     persist-server.directories = [
-      "/var/lib/mosquitto"
+      { directory = "/var/lib/mosquitto"; user = "mosquitto"; group = "mosquitto"; mode = "0700"; }
     ];
 
     nixos = { config, ... }:
@@ -13,21 +14,25 @@
         sops.secrets."mosquitto/passwords/hass" = {
           owner = "mosquitto";
           mode = "0400";
+          restartUnits = [ "mosquitto.service" ];
         };
         sops.secrets."mosquitto/passwords/z2m" = {
           owner = "mosquitto";
-          group = if config.users.groups ? zigbee2mqtt then "zigbee2mqtt" else "mosquitto";
-          mode = "0440";
+          mode = "0400";
+          restartUnits = [ "mosquitto.service" ];
         };
         sops.secrets."mosquitto/passwords/wled" = {
           owner = "mosquitto";
           mode = "0400";
+          restartUnits = [ "mosquitto.service" ];
         };
 
         services.mosquitto = {
           enable = true;
+          # Split listeners so IoT VLAN devices can never attempt auth as hass/z2m.
           listeners = [
             {
+              address = "127.0.0.1";
               port = 1883;
               users = {
                 hass = {
@@ -45,6 +50,12 @@
                     "readwrite homeassistant/#"
                   ];
                 };
+              };
+            }
+            {
+              address = host.lanIp;
+              port = 1883;
+              users = {
                 wled = {
                   passwordFile = sops."mosquitto/passwords/wled".path;
                   acl = [
@@ -64,7 +75,7 @@
         # On loopback, only Home Assistant, Zigbee2MQTT, and root may talk to Mosquitto.
         networking.nftables.tables.loopback-isolation.content = lib.mkAfter ''
           chain output {
-            oifname "lo" tcp dport 1883 meta skuid != { "hass", "zigbee2mqtt", "root" } reject
+            oifname "lo" tcp dport 1883 meta skuid != { ${toString config.users.users.hass.uid}, ${toString config.users.users.zigbee2mqtt.uid}, 0 } reject
           }
         '';
       };

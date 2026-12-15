@@ -11,21 +11,28 @@
       services.ois.enable = true;
     };
 
-    nixos = {
+    nixos = { config, ... }: {
       imports = [ inputs.ois.nixosModules.default ];
-      services.ois.enable = true;
-    } // lib.optionalAttrs (host ? domain) {
-      services.caddy.virtualHosts."ois.${host.domain}".extraConfig = ''
-        tls /var/lib/acme/${host.domain}/fullchain.pem /var/lib/acme/${host.domain}/key.pem
-        reverse_proxy 127.0.0.1:4321
-      '';
-
-      # Only Caddy and root may connect to ois on loopback.
-      networking.nftables.tables.loopback-isolation.content = lib.mkAfter ''
-        chain output {
-          oifname "lo" tcp dport 4321 meta skuid != { "caddy", "root" } reject
+      config = lib.mkMerge [
+        {
+          services.ois.enable = true;
         }
-      '';
+        (lib.mkIf (host ? domain) {
+          services.caddy.virtualHosts."ois.${host.domain}" = {
+            useACMEHost = host.domain;
+            extraConfig = ''
+              reverse_proxy 127.0.0.1:4321
+            '';
+          };
+
+          # Only Caddy and root may connect to ois on loopback.
+          networking.nftables.tables.loopback-isolation.content = lib.mkAfter ''
+            chain output {
+              oifname "lo" tcp dport 4321 meta skuid != { ${toString config.users.users.caddy.uid}, 0 } reject
+            }
+          '';
+        })
+      ];
     };
 
     # data and snapshots of the nixos service
